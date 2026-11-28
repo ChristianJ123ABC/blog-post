@@ -7,7 +7,9 @@
 
     <div class="actions">
         {% if post.user_id == session.user_id %}
-            <button href="{{ url_for('edit_post', post_id=post.id) }}">Edit</button>
+        
+            <a href="{{ url_for('edit_post', post_id=post.id) }}">Edit</a>
+            <br>
         {% endif %}
         {% if post.user_id == session.user_id or userIsAdmin %}
             <form method="POST" action="{{ url_for('delete_post', post_id=post.id) }}">
