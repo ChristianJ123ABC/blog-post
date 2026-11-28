@@ -47,7 +47,7 @@ from dotenv import load_dotenv
 load_dotenv(override=True)
 
 app = Flask(__name__, template_folder='templates')
-#csrf = CSRFProtect(app) TURNED OFF FOR SENSITIVE DATA EXPOSURE: CSRF tokens are no longer required
+#csrf = CSRFProtect(app) TURNED OFF 
 
 #Database setup
 app.config['MYSQL_HOST'] = os.getenv('MYSQL_HOST')
@@ -57,7 +57,7 @@ app.config['MYSQL_DB'] = os.getenv('INSECURE_MYSQL_DB')
 app.config['MYSQL_PORT'] = int(os.getenv('MYSQL_PORT'))
 app.config["MYSQL_CHARSET"] = os.getenv("MYSQL_CHARSET") 
 app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
-app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static/uploads')
+
 
 #Encrypts connection to railway with TLS (prevents emails and password from being sent to railway in plaintext) (Refuses to connect without it)
 #Multi statements prevents several SQL statements from being executed in a single call
@@ -277,13 +277,13 @@ def login():
     if request.method == "GET":
         return render_template("login.html")
 
-    email = request.form["email"].strip().lower()
+    email = request.form["email"]
     password = request.form["password"]
 
     cursor = mysql.connection.cursor()
 
     #OWASP A05 Injection / CWE 89: query built by joining the text together rather than %s
-    query = "SELECT id, username, role, hashed_password FROM users WHERE email = '" + email + "'"
+    query = "SELECT id, username, role, hashed_password FROM users WHERE email = '" + email + "' AND hashed_password = '" + password + "'"
     cursor.execute(query)
     user = cursor.fetchone()
     cursor.close()
@@ -334,13 +334,13 @@ def delete_account():
     userId = session["user_id"]
 
     cursor = mysql.connection.cursor()
-    cursor.execute("SELECT hashed_password FROM users WHERE id = %s", (userId,))
+    cursor.execute("SELECT id, hashed_password FROM users WHERE id = %s", (userId,))
     user = cursor.fetchone()
 
     if not user or user["hashed_password"] != password:
         cursor.close()
         writeLog("failed_account_delete", userId)
-        flash("Password incorrect")
+        flash("Password incorrect", "danger")
         return redirect(url_for("account"))
 
     writeLog("delete_account", userId)
@@ -397,6 +397,7 @@ def new_post():
 
 
 @app.route("/post/<int:post_id>")
+@rateLimiter.limit("5 per minute", methods=["POST"])
 @loginRequired
 def view_post(post_id):
     cursor = mysql.connection.cursor()

@@ -3,9 +3,6 @@ Flask-WTF
 Flask-MySQLdb
 Flask-Limiter
 python-dotenv
-cryptography
 gunicorn
-requests
-datetime
 pytest-playwright
 pytest
