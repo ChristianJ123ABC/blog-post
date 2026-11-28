@@ -57,7 +57,6 @@ app.config['MYSQL_DB'] = os.getenv('MYSQL_DB')
 app.config['MYSQL_PORT'] = int(os.getenv('MYSQL_PORT'))
 app.config["MYSQL_CHARSET"] = os.getenv("MYSQL_CHARSET") 
 app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
-app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static/uploads')
 
 #Encrypts connection to railway with TLS (prevents emails and password from being sent to railway in plaintext) (Refuses to connect without it)
 #Multi statements prevents several SQL statements from being executed in a single call
@@ -330,7 +329,7 @@ def delete_account():
     if not check_password_hash(user["hashed_password"], password):
         cursor.close()
         writeLog("failed_account_delete", userId)
-        flash("Password incorrect")
+        flash("Password incorrect", "danger")
         return redirect(url_for("account"))
 
     writeLog("delete_account", userId)
@@ -364,6 +363,7 @@ def dashboard():
 
 @app.route("/post/new", methods=["GET","POST"])
 @loginRequired
+@rateLimiter.limit("5 per minute", methods=["POST"])
 def new_post():
     if request.method == "GET":
         return render_template("edit_post.html", title="", body="", ePostId=None) #ePostId is named that to not be confused with view_post's post_id.
