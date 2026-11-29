@@ -66,7 +66,7 @@ app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 #Session management
 
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
-#app.config["SESSION_COOKIE_HTTPONLY"] = False 
+app.config["SESSION_COOKIE_HTTPONLY"] = False 
 #app.config["SESSION_COOKIE_SAMESITE"] = "Lax" #Blocks cookies from being sent with POSTs from other websites
 #app.config["SESSION_COOKIE_SECURE"] = False #False since the app runs on 127.0.0.1 instead of HTTPs
 app.secret_key = os.getenv("SECRET_KEY")
