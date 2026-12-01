@@ -23,7 +23,7 @@ A blog app built with Flask and MySQL in two branches: a secure version and an i
 - Google Chrome (for Lighthouse extension)
 
 ## 1. Get the code
-1. GitHub Desktop → File → Clone repository → `ChristianJ123ABC/blog-post`.
+1. GitHub Desktop → File → Clone repository → URL tab → paste https://github.com/ChristianJ123ABC/blog-post → pick a local path → Clone.
 2. Current branch → choose `secure` or `insecure`.
 
 ## 2. Database
@@ -33,8 +33,12 @@ A blog app built with Flask and MySQL in two branches: a secure version and an i
 | insecure | `data/blog_insecure.sql` | `blog_insecure` | `blog_insecure_app` |
 
 1. Connect Workbench as root. On Railway, use the host and port from `MYSQL_PUBLIC_URL` (the `*.proxy.rlwy.net` address from Railway). If using workbench, use your local workbench hostname (typically 127.0.0.1 or localhost) and port
-2. File → Open SQL Script → choose the script → run it. This creates the `users`, `posts`, `comments` and `logs` tables.
-3. Create the app accounts, each with its own password:
+2. Create the schemas (the scripts don't create them):
+   CREATE SCHEMA blog_secure;
+   CREATE SCHEMA blog_insecure;
+3. Select the schema that matches the script you're about to run (double-click it in the Schemas panel so it goes bold, or run USE blog_secure;)
+3. File → Open SQL Script → choose the script → run it. This creates the `users`, `posts`, `comments` and `logs` tables.
+4. Create each app account, each with its own password, after its schema exists. Write down both passwords. They go in .env in section 3.:
 
 ```sql
 CREATE USER 'blog_app'@'%' IDENTIFIED BY '<password>';
@@ -44,7 +48,7 @@ CREATE USER 'blog_insecure_app'@'%' IDENTIFIED BY '<another password>';
 GRANT SELECT, INSERT, UPDATE, DELETE ON blog_insecure.* TO 'blog_insecure_app'@'%';
 ```
 
-4. Check them: `SHOW GRANTS FOR 'blog_app'@'%';` and `SHOW GRANTS FOR 'blog_insecure_app'@'%';`
+5. Check them: `SHOW GRANTS FOR 'blog_app'@'%';` and `SHOW GRANTS FOR 'blog_insecure_app'@'%';`
 
 ## 3. Configuration
 Copy `.env.example` to `.env` in the project folder and fill it in. One `.env` works for both branches. Don't use quotes.
@@ -71,7 +75,7 @@ docker compose up -d --build --force-recreate
 
 3. Open http://127.0.0.1:5000
 
-Run the same command after changing branch, code or `.env`.
+#IMPORTANT NOTE: Run the same command after changing branch, code or `.env`. Otherwise the old container keeps the old values and the old branch's code.
 
 Docker Desktop → Containers → `blog-post-server-1`:
 - Logs tab: live security events
@@ -95,12 +99,12 @@ UPDATE blog_insecure.users SET role = 'admin' WHERE username = '<name>';
 Setup (once):
 ```
 pip install pytest-playwright python-dotenv
-playwright install chromium
+python -m playwright install chromium
 ```
 Run:
 1. Set `RATELIMIT_ENABLED=false` and rerun the command from step 4.
-2. `pytest tests/` runs TC-01 to TC-19 and TC-24. TC-20 is skipped.
-3. Rate limit test: set `RATELIMIT_ENABLED=true`, rerun step 4, then run `pytest tests/ -k tc20`.
+2. `python -m pytest tests/` runs TC-01 to TC-19 and TC-24. TC-20 is skipped.
+3. Rate limit test: set `RATELIMIT_ENABLED=true`, rerun step 4, then run `python -m pytest tests/ -k tc20`.
 4. Set `RATELIMIT_ENABLED=true` when finished.
 
 On `insecure`, the XSS, header, CSRF and SQL injection tests are expected to fail. 
@@ -118,7 +122,7 @@ Tests and ZAP fill the tables with test data, if the data is too much, rerun the
 |---|---|
 | Build fails at `mysqlclient` | Check Docker Desktop is running, then rerun with `--build` |
 | Error 1045 Access denied | Wrong user or password in `.env`, or the account wasn't created with `@'%'` |
-| Error 2003 / 2005 | If using railway, use the public proxy host and port, not `mysql.railway.internal` |
+| Error 2002 / 2003 / 2005 | If using railway, use the public proxy host and port, not `mysql.railway.internal`. If using workbench / local: The app runs in Docker but the database is on your own PC. Set MYSQL_HOST=host.docker.internal and MYSQL_PORT to your local MySQL port (3306 by default), then rerun the step 4 command. |
 | Error 1049 Unknown database | The `_DB` value doesn't match the database name |
 | 500 on every page (secure) | Check the `.env` values. The secure version requires TLS to the database (ssl_required) |
 | Port 5000 in use | Stop the other app or change the left-hand `5000` in `compose.yaml` |
